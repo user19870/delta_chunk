@@ -54,7 +54,7 @@ public final class RegionCompactor {
     private static final int CHUNKS_PER_REGION = 1024; // 32 * 32
 
     private static final Pattern REGION_FILE_PATTERN =
-            Pattern.compile("r\\.(-?\\d+)\\.(-?\\d+)\\.linear");
+            Pattern.compile("r\\.(-?\\d+)\\.(-?\\d+)\\.mca");
 
     private static final Logger LOGGER =
             LoggerFactory.getLogger(RegionCompactor.class);
