@@ -849,8 +849,7 @@ container.registerExtensionPoint(
    private void onStrangeEnd(
         net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event
 ) {
-    if (!(event.getEntity() instanceof
-            net.minecraft.server.level.ServerPlayer player)) {
+    if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) {
         return;
     }
 
@@ -859,31 +858,56 @@ container.registerExtensionPoint(
     }
 
     MinecraftServer server = player.level().getServer();
-
     if (server == null) {
+        return;
+    }
+
+    // 開始檢查中心島傳送門是否生成完畢（最多等待 100 次排程）
+    waitForEndPortalAndRecord(server, 100);
+}
+
+private void waitForEndPortalAndRecord(MinecraftServer server, int retries) {
+    if (retries <= 0) {
         return;
     }
 
     server.execute(() -> {
         ServerLevel end = server.getLevel(Level.END);
-
         if (end == null) {
             return;
         }
-        if (!endRecorded.add(server)) {
+
+        // 若已經記錄過就直接結束，避免重複執行
+        if (endRecorded.contains(server)) {
             return;
         }
 
-        // 在終界記錄指定範圍
+        // 強制載入中心區塊並檢查 (0, 62, 0) 是否已經出現傳送門的基岩
         end.getChunk(0, 0);
-        server.getCommands().performPrefixedCommand(
-                server.createCommandSourceStack()
-                        .withLevel(end)
-                        .withPermission(LevelBasedPermissionSet.GAMEMASTER),
-                "deltachunk add -1 62 -1 1 62 1"
-        );
-         server.getCommands().performPrefixedCommand(
-                server.createCommandSourceStack() .withLevel(end) .withPermission(LevelBasedPermissionSet.GAMEMASTER),"deltachunk add 103 49 3 97 49 -3");
+        net.minecraft.core.BlockPos centerPortalPos = new net.minecraft.core.BlockPos(0, 62, 0);
+
+        if (end.getBlockState(centerPortalPos).is(net.minecraft.world.level.block.Blocks.BEDROCK)) {
+            // 確認傳送門基岩已存在，正式標記並執行兩道指令
+            if (!endRecorded.add(server)) {
+                return;
+            }
+
+            server.getCommands().performPrefixedCommand(
+                    server.createCommandSourceStack()
+                            .withLevel(end)
+                            .withPermission(LevelBasedPermissionSet.GAMEMASTER),
+                    "deltachunk add -1 62 -1 1 62 1"
+            );
+            server.getCommands().performPrefixedCommand(
+                    server.createCommandSourceStack()
+                            .withLevel(end)
+                            .withPermission(LevelBasedPermissionSet.GAMEMASTER),
+                    "deltachunk add 103 49 3 97 49 -3"
+            );
+        } else {
+            // 基岩傳送門還沒生成完畢，排程下一次繼續檢查
+            waitForEndPortalAndRecord(server, retries - 1);
+        }
     });
 }
 
