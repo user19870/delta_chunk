@@ -7,6 +7,10 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+
+
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -16,6 +20,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.IEventBus;
+
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -868,7 +873,7 @@ container.registerExtensionPoint(
         
          CommandSourceStack silentSource = server.createCommandSourceStack()
         .withLevel(end)
-        .withPermission(LevelBasedPermissionSet.GAMEMASTER)
+        .withPermission(2)
         .withSuppressedOutput(); 
 Commands commands = server.getCommands();
 commands.performPrefixedCommand(silentSource, "forceload add -1 -1 1 1");
