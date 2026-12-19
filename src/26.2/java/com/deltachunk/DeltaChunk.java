@@ -9,6 +9,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+
+
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -19,12 +23,10 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.ServerExplosion;
 
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
-
-
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -37,7 +39,6 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent;
-
 import org.slf4j.Logger;
 
 import net.neoforged.fml.ModContainer;
@@ -111,6 +112,7 @@ public final class DeltaChunk {
 
     private static final Map<MinecraftServer, DeltaIndex> INDICES =
             new ConcurrentHashMap<>();
+    
      private final java.util.Set<MinecraftServer> endRecorded =
         java.util.Collections.newSetFromMap(
                 new java.util.WeakHashMap<>()
@@ -136,7 +138,7 @@ public final class DeltaChunk {
 
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
         container.registerConfig(
-        net.neoforged.fml.config.ModConfig.Type.COMMON,
+        ModConfig.Type.LOCAL,
         DeltaConfig.SPEC
 );
 container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
@@ -846,7 +848,8 @@ container.registerExtensionPoint(
         markFromWorld(event.getLevel(), event.getPos());
     }
 
-      /* 
+
+     /* 
     force record wam by excute command to prevent stranging generating logic of bedrock portal 
     */
 
@@ -880,7 +883,7 @@ container.registerExtensionPoint(
 
         // 在終界記錄指定範圍
         
-         CommandSourceStack silentSource = server.createCommandSourceStack()
+        CommandSourceStack silentSource = server.createCommandSourceStack()
         .withLevel(end)
         .withPermission(LevelBasedPermissionSet.GAMEMASTER)
         .withSuppressedOutput(); 
@@ -891,6 +894,7 @@ commands.performPrefixedCommand(silentSource, "deltachunk add 103 49 3 97 49 -3"
 
     });
 }
+
 
     /**
      * Read the CURRENT state and any block entity at {@code pos}
