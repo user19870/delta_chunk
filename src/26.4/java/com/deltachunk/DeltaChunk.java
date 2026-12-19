@@ -878,7 +878,7 @@ container.registerExtensionPoint(
         
          server.getCommands().performPrefixedCommand(
                 server.createCommandSourceStack() 
-                .withLevel(end).withSuppressedOutput() .withPermission(LevelBasedPermissionSet.GAMEMASTER).withSuppressedOutput()
+                .withLevel(end).withPermission(LevelBasedPermissionSet.GAMEMASTER).withSuppressedOutput()
                 ,"forceload add ");
  
         server.getCommands().performPrefixedCommand(
