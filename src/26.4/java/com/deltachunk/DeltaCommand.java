@@ -1,7 +1,9 @@
 package com.deltachunk;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+//import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.coordinates;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
@@ -102,42 +104,22 @@ public final class DeltaCommand {
      * z2, each a block position argument (so relative "~" coordinates
      * work the same way /fill accepts them).
      */
-    private static com.mojang.brigadier.builder.ArgumentBuilder<CommandSourceStack, ?> corners(
+        private static com.mojang.brigadier.builder.ArgumentBuilder<CommandSourceStack, ?> corners(
             RangeCommandExecutor executor
     ) {
-
-        return Commands.argument("x1", IntegerArgumentType.integer())
+        return Commands.argument("from", BlockPosArgument.blockPos())
                 .then(
-                        Commands.argument("y1", IntegerArgumentType.integer())
-                                .then(
-                                        Commands.argument("z1", IntegerArgumentType.integer())
-                                                .then(
-                                                        Commands.argument("x2", IntegerArgumentType.integer())
-                                                                .then(
-                                                                        Commands.argument("y2", IntegerArgumentType.integer())
-                                                                                .then(
-                                                                                        Commands.argument("z2", IntegerArgumentType.integer())
-                                                                                                .executes(context ->
-                                                                                                        executor.run(
-                                                                                                                context,
-                                                                                                                new BlockPos(
-                                                                                                                        IntegerArgumentType.getInteger(context, "x1"),
-                                                                                                                        IntegerArgumentType.getInteger(context, "y1"),
-                                                                                                                        IntegerArgumentType.getInteger(context, "z1")
-                                                                                                                ),
-                                                                                                                new BlockPos(
-                                                                                                                        IntegerArgumentType.getInteger(context, "x2"),
-                                                                                                                        IntegerArgumentType.getInteger(context, "y2"),
-                                                                                                                        IntegerArgumentType.getInteger(context, "z2")
-                                                                                                                )
-                                                                                                        )
-                                                                                                )
-                                                                                )
-                                                                )
-                                                )
+                        Commands.argument("to", BlockPosArgument.blockPos())
+                                .executes(context ->
+                                        executor.run(
+                                                context,
+                                                BlockPosArgument.getLoadedBlockPos(context, "from"),
+                                                BlockPosArgument.getLoadedBlockPos(context, "to")
+                                        )
                                 )
                 );
     }
+
 
     @FunctionalInterface
     private interface RangeCommandExecutor {
