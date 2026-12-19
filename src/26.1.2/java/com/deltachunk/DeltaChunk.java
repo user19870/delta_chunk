@@ -7,6 +7,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -29,6 +30,7 @@ import net.neoforged.neoforge.event.level.PistonEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent;
 import org.slf4j.Logger;
 
 import net.neoforged.fml.ModContainer;
@@ -103,6 +105,11 @@ public final class DeltaChunk {
     private static final Map<MinecraftServer, DeltaIndex> INDICES =
             new ConcurrentHashMap<>();
 
+    private final java.util.Set<MinecraftServer> endRecorded =
+        java.util.Collections.newSetFromMap(
+                new java.util.WeakHashMap<>()
+        );
+
     public DeltaChunk(IEventBus modEventBus, ModContainer container) {
 
         NeoForge.EVENT_BUS.addListener(this::onServerAboutToStart);
@@ -117,6 +124,7 @@ public final class DeltaChunk {
         NeoForge.EVENT_BUS.addListener(this::onExplosion);
         NeoForge.EVENT_BUS.addListener(this::onPiston);
         NeoForge.EVENT_BUS.addListener(this::onPlayerInteract);
+        NeoForge.EVENT_BUS.addListener(this::onStrangeEnd);
  
         NeoForge.EVENT_BUS.addListener(this::onChunkLoad);
 
@@ -831,6 +839,58 @@ container.registerExtensionPoint(
          */
         markFromWorld(event.getLevel(), event.getPos());
     }
+
+    
+    /* 
+    force record wam by excute command to prevent stranging generating logic of bedrock portal 
+    */
+
+   private void onStrangeEnd(
+        net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event
+) {
+    if (!(event.getEntity() instanceof
+            net.minecraft.server.level.ServerPlayer player)) {
+        return;
+    }
+
+    if (!event.getTo().equals(Level.END)) {
+        return;
+    }
+
+    MinecraftServer server = player.level().getServer();
+
+    if (server == null) {
+        return;
+    }
+
+    server.execute(() -> {
+        ServerLevel end = server.getLevel(Level.END);
+
+        if (end == null) {
+            return;
+        }
+        if (!endRecorded.add(server)) {
+            return;
+        }
+
+        // 在終界記錄指定範圍
+        
+         server.getCommands().performPrefixedCommand(
+                server.createCommandSourceStack() 
+                .withLevel(end).withPermission(LevelBasedPermissionSet.GAMEMASTER),"forceload add -1 -1 1 1");
+ 
+        server.getCommands().performPrefixedCommand(
+                server.createCommandSourceStack()
+                        .withLevel(end)
+                        .withPermission(LevelBasedPermissionSet.GAMEMASTER),
+                "deltachunk add -1 62 -1 1 62 1"
+        );
+         server.getCommands().performPrefixedCommand(
+                server.createCommandSourceStack() 
+                .withLevel(end) .withPermission(LevelBasedPermissionSet.GAMEMASTER)
+                ,"deltachunk add 103 49 3 97 49 -3");
+    });
+}
 
     /**
      * Read the CURRENT state and any block entity at {@code pos}

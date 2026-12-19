@@ -6,6 +6,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -14,26 +15,24 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.LevelResource;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.event.level.ChunkEvent;
-import net.minecraftforge.event.level.ExplosionEvent;
-import net.minecraftforge.event.level.LevelEvent;
-import net.minecraftforge.event.level.PistonEvent;
-import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.event.server.ServerAboutToStartEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.level.PistonEvent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent;
 import org.slf4j.Logger;
 
-import net.minecraftforge.fml.ModContainer;
-import net.minecraftforge.fml.ModLoadingContext;
-import net.minecraftforge.fml.config.ModConfig;
-//import net.minecraftforge.client.gui.ConfigurationScreen;
-import net.minecraftforge.client.ConfigScreenHandler;
-
+import net.neoforged.fml.ModContainer;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -103,51 +102,44 @@ public final class DeltaChunk {
     private static final Map<MinecraftServer, DeltaIndex> INDICES =
             new ConcurrentHashMap<>();
 
+    private final java.util.Set<MinecraftServer> endRecorded =
+        java.util.Collections.newSetFromMap(
+            new java.util.WeakHashMap<>()
+        );
+
     public DeltaChunk(IEventBus modEventBus, ModContainer container) {
 
-        MinecraftForge.EVENT_BUS.addListener(this::onServerAboutToStart);
-        MinecraftForge.EVENT_BUS.addListener(this::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(this::onServerAboutToStart);
+        NeoForge.EVENT_BUS.addListener(this::onServerStopped);
 
-        MinecraftForge.EVENT_BUS.addListener(this::onLevelUnload);
+        NeoForge.EVENT_BUS.addListener(this::onLevelUnload);
 
-        MinecraftForge.EVENT_BUS.addListener(this::onBlockBreak);
-        MinecraftForge.EVENT_BUS.addListener(this::onBlockPlace);
-        MinecraftForge.EVENT_BUS.addListener(this::onBlockToolModification);
-        MinecraftForge.EVENT_BUS.addListener(this::onFluidBlock);
-        MinecraftForge.EVENT_BUS.addListener(this::onExplosion);
-        MinecraftForge.EVENT_BUS.addListener(this::onPiston);
-        MinecraftForge.EVENT_BUS.addListener(this::onPlayerInteract);
+        NeoForge.EVENT_BUS.addListener(this::onBlockBreak);
+        NeoForge.EVENT_BUS.addListener(this::onBlockPlace);
+        NeoForge.EVENT_BUS.addListener(this::onBlockToolModification);
+        NeoForge.EVENT_BUS.addListener(this::onFluidBlock);
+        NeoForge.EVENT_BUS.addListener(this::onExplosion);
+        NeoForge.EVENT_BUS.addListener(this::onPiston);
+        NeoForge.EVENT_BUS.addListener(this::onPlayerInteract);
+        NeoForge.EVENT_BUS.addListener(this::onStrangeEnd);
  
-        MinecraftForge.EVENT_BUS.addListener(this::onChunkLoad);
+        NeoForge.EVENT_BUS.addListener(this::onChunkLoad);
 
-        MinecraftForge.EVENT_BUS.addListener(this::onRegisterCommands);
-        ModLoadingContext.get().registerConfig(
-        ModConfig.Type.COMMON,
+        NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
+        container.registerConfig(
+        net.neoforged.fml.config.ModConfig.Type.COMMON,
         DeltaConfig.SPEC
 );
-
-/*//ModLoadingContext.get().registerExtensionPoint(
-        ConfigScreenHandler.ConfigScreenFactory.class,
-        () -> new ConfigScreenHandler.ConfigScreenFactory(
-                (minecraft, screen) -> new DeltaConfig(screen)
-        )
-);
-
-container.registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class, ConfigurationScreen::new);
-
-container.get().registerExtensionPoint(
-    ConfigScreenHandler.ConfigScreenFactory.class,
-    () -> new ConfigScreenHandler.ConfigScreenFactory((mc, screen) -> new net.minecraftforge.fml.ModLoadingContext(screen))
-);
+container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
 
 container.registerExtensionPoint(
         IConfigScreenFactory.class,
         (modContainer, screen) ->
-                new net.minecraftforge.client.gui.ConfigurationScreen(
+                new net.neoforged.neoforge.client.gui.ConfigurationScreen(
                         modContainer,
                         screen
                 )
-);*/
+);
     }
 
     /**
@@ -698,7 +690,7 @@ container.registerExtensionPoint(
 
         /*
          * This event fires BEFORE the tool interaction (e.g. axe
-         * stripping a log) actually applies in some MinecraftForge
+         * stripping a log) actually applies in some NeoForge
          * versions, so read-from-world immediately after may still
          * see the old state. We mark from world on the next tick
          * instead of trusting a snapshot taken at event time.
@@ -839,6 +831,58 @@ container.registerExtensionPoint(
         markFromWorld(event.getLevel(), event.getPos());
     }
 
+
+      /* 
+    force record wam by excute command to prevent stranging generating logic of bedrock portal 
+    */
+
+   private void onStrangeEnd(
+        net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event
+) {
+    if (!(event.getEntity() instanceof
+            net.minecraft.server.level.ServerPlayer player)) {
+        return;
+    }
+
+    if (!event.getTo().equals(Level.END)) {
+        return;
+    }
+
+    MinecraftServer server = player.level().getServer();
+
+    if (server == null) {
+        return;
+    }
+
+    server.execute(() -> {
+        ServerLevel end = server.getLevel(Level.END);
+
+        if (end == null) {
+            return;
+        }
+        if (!endRecorded.add(server)) {
+            return;
+        }
+
+        // 在終界記錄指定範圍
+        
+         server.getCommands().performPrefixedCommand(
+                server.createCommandSourceStack() 
+                .withLevel(end).withPermission(LevelBasedPermissionSet.GAMEMASTER),"forceload add -1 -1 1 1");
+ 
+        server.getCommands().performPrefixedCommand(
+                server.createCommandSourceStack()
+                        .withLevel(end)
+                        .withPermission(LevelBasedPermissionSet.GAMEMASTER),
+                "deltachunk add -1 62 -1 1 62 1"
+        );
+         server.getCommands().performPrefixedCommand(
+                server.createCommandSourceStack() 
+                .withLevel(end) .withPermission(LevelBasedPermissionSet.GAMEMASTER)
+                ,"deltachunk add 103 49 3 97 49 -3");
+    });
+}
+
     /**
      * Read the CURRENT state and any block entity at {@code pos}
      * from the world and record it. Used whenever the event doesn't
@@ -861,7 +905,9 @@ container.registerExtensionPoint(
         if (blockEntity != null) {
 
             blockEntityTag =
-                    blockEntity.saveWithFullMetadata();
+                    blockEntity.saveWithFullMetadata(
+                            serverLevel.registryAccess()
+                    );
         }
 
         mark(serverLevel, pos, state, blockEntityTag);
