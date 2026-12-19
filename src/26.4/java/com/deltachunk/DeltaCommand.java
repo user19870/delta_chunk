@@ -2,7 +2,7 @@ package com.deltachunk;
 
 import com.mojang.brigadier.CommandDispatcher;
 //import com.mojang.brigadier.arguments.IntegerArgumentType;
-import net.minecraft.commands.arguments.coordinates;
+import net.minecraft.commands.arguments;
 import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
