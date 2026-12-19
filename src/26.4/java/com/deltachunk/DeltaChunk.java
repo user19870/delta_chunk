@@ -879,7 +879,7 @@ container.registerExtensionPoint(
                 server.createCommandSourceStack()
                         .withLevel(end)
                         .withPermission(LevelBasedPermissionSet.GAMEMASTER),
-                "deltachunk add -1 60 -1 1 60 1"
+                "deltachunk add -1 62 -1 1 62 1"
         );
          server.getCommands().performPrefixedCommand(
                 server.createCommandSourceStack() .withLevel(end) .withPermission(LevelBasedPermissionSet.GAMEMASTER),"deltachunk add 103 49 3 97 49 -3");
