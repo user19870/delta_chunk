@@ -878,17 +878,19 @@ container.registerExtensionPoint(
         
          server.getCommands().performPrefixedCommand(
                 server.createCommandSourceStack() 
-                .withLevel(end) .withPermission(LevelBasedPermissionSet.GAMEMASTER),"forceload add -1 -1 1 1");
+                .withLevel(end).withSuppressedOutput() .withPermission(LevelBasedPermissionSet.GAMEMASTER).withSuppressedOutput()
+                ,"forceload add ");
  
         server.getCommands().performPrefixedCommand(
                 server.createCommandSourceStack()
                         .withLevel(end)
-                        .withPermission(LevelBasedPermissionSet.GAMEMASTER),
+                        .withPermission(LevelBasedPermissionSet.GAMEMASTER).withSuppressedOutput(),
                 "deltachunk add -1 62 -1 1 62 1"
         );
          server.getCommands().performPrefixedCommand(
                 server.createCommandSourceStack() 
-                .withLevel(end) .withPermission(LevelBasedPermissionSet.GAMEMASTER),"deltachunk add 103 49 3 97 49 -3");
+                .withLevel(end) .withPermission(LevelBasedPermissionSet.GAMEMASTER).withSuppressedOutput()
+                ,"deltachunk add 103 49 3 97 49 -3");
     });
 }
 
