@@ -875,6 +875,7 @@ container.registerExtensionPoint(
         }
 
         // 在終界記錄指定範圍
+        end.getChunk(0, 0);
         server.getCommands().performPrefixedCommand(
                 server.createCommandSourceStack()
                         .withLevel(end)
