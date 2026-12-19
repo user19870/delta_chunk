@@ -866,20 +866,16 @@ container.registerExtensionPoint(
 
         // 在終界記錄指定範圍
         
-         server.getCommands().performPrefixedCommand(
-                server.createCommandSourceStack() 
-                .withLevel(end).withPermission(2),"forceload add -1 -1 1 1");
- 
-        server.getCommands().performPrefixedCommand(
-                server.createCommandSourceStack()
-                        .withLevel(end)
-                        .withPermission(2),
-                "deltachunk add -1 62 -1 1 62 1"
-        );
-         server.getCommands().performPrefixedCommand(
-                server.createCommandSourceStack() 
-                .withLevel(end) .withPermission(2)
-                ,"deltachunk add 103 49 3 97 49 -3");
+         CommandSourceStack silentSource = server.createCommandSourceStack()
+        .withLevel(end)
+        .withPermission(LevelBasedPermissionSet.GAMEMASTER)
+        .withSuppressedOutput(); 
+Commands commands = server.getCommands();
+commands.performPrefixedCommand(silentSource, "forceload add -1 -1 1 1");
+commands.performPrefixedCommand(silentSource, "deltachunk add -1 62 -1 1 62 1");
+commands.performPrefixedCommand(silentSource, "deltachunk add 103 49 3 97 49 -3");
+
+
     });
 }
 

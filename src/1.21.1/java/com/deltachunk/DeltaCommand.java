@@ -103,36 +103,15 @@ public final class DeltaCommand {
     private static com.mojang.brigadier.builder.ArgumentBuilder<CommandSourceStack, ?> corners(
             RangeCommandExecutor executor
     ) {
-
-        return Commands.argument("x1", IntegerArgumentType.integer())
+        return Commands.argument("from", BlockPosArgument.blockPos())
                 .then(
-                        Commands.argument("y1", IntegerArgumentType.integer())
-                                .then(
-                                        Commands.argument("z1", IntegerArgumentType.integer())
-                                                .then(
-                                                        Commands.argument("x2", IntegerArgumentType.integer())
-                                                                .then(
-                                                                        Commands.argument("y2", IntegerArgumentType.integer())
-                                                                                .then(
-                                                                                        Commands.argument("z2", IntegerArgumentType.integer())
-                                                                                                .executes(context ->
-                                                                                                        executor.run(
-                                                                                                                context,
-                                                                                                                new BlockPos(
-                                                                                                                        IntegerArgumentType.getInteger(context, "x1"),
-                                                                                                                        IntegerArgumentType.getInteger(context, "y1"),
-                                                                                                                        IntegerArgumentType.getInteger(context, "z1")
-                                                                                                                ),
-                                                                                                                new BlockPos(
-                                                                                                                        IntegerArgumentType.getInteger(context, "x2"),
-                                                                                                                        IntegerArgumentType.getInteger(context, "y2"),
-                                                                                                                        IntegerArgumentType.getInteger(context, "z2")
-                                                                                                                )
-                                                                                                        )
-                                                                                                )
-                                                                                )
-                                                                )
-                                                )
+                        Commands.argument("to", BlockPosArgument.blockPos())
+                                .executes(context ->
+                                        executor.run(
+                                                context,
+                                                BlockPosArgument.getLoadedBlockPos(context, "from"),
+                                                BlockPosArgument.getLoadedBlockPos(context, "to")
+                                        )
                                 )
                 );
     }
